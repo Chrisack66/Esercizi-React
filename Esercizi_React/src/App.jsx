@@ -1,20 +1,44 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import useSWR from "swr";
 import "./App.css";
+
+const fetcher = (url) => fetch(url).then((res) => res.json());
 
 function App() {
   const [messages, setMessages] = useState([
     { id: 1, text: "Ciao! Come stai?", sender: "other" },
-    { id: 2, text: "Tutto bene, grazie! Tu?", sender: "me" },
-    { id: 3, text: "Anch'io bene", sender: "other" },
   ]);
   const [input, setInput] = useState("");
+  const [botTrigger, setBotTrigger] = useState(0);
   const chatEndRef = useRef(null);
 
+  const MOCKI_URL = "https://mocki.io/v1/860dbc64-fe39-4014-a6b2-82f8b29e0d83"; 
+
+  const { data, error, isLoading } = useSWR(
+    botTrigger ? MOCKI_URL : null, 
+    fetcher
+  );
+
   const sendMessage = () => {
-    if (input.trim() === "") return; 
-    setMessages([...messages, { id: Date.now(), text: input, sender: "me" }]);
+    if (input.trim() === "") return;
+
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now(), text: input, sender: "me" },
+    ]);
     setInput("");
+
+    setBotTrigger((prev) => prev + 1);
   };
+
+  useEffect(() => {
+    if (data?.response) {
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now(), text: data.response, sender: "other" },
+      ]);
+    }
+  }, [data]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -22,10 +46,8 @@ function App() {
 
   return (
     <div className="chat-container">
-      
-      <div className="chat-header">Chat Demo</div>
+      <div className="chat-header">Chat con Bot</div>
 
-      
       <div className="chat-messages">
         {messages.map((msg) => (
           <div
