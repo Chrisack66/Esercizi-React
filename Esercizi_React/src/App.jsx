@@ -1,52 +1,55 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import "./App.css";
 
-function TodoList() {
-  const [todos, setTodos] = useState([]);
+function App() {
+  const [messages, setMessages] = useState([
+    { id: 1, text: "Ciao! Come stai?", sender: "other" },
+    { id: 2, text: "Tutto bene, grazie! Tu?", sender: "me" },
+    { id: 3, text: "Anch'io bene", sender: "other" },
+  ]);
   const [input, setInput] = useState("");
+  const chatEndRef = useRef(null);
 
-  const addTodo = () => {
-    if (input.trim() === "") return;
-    setTodos([...todos, input]);
+  const sendMessage = () => {
+    if (input.trim() === "") return; 
+    setMessages([...messages, { id: Date.now(), text: input, sender: "me" }]);
     setInput("");
   };
 
-  const removeTodo = (index) => {
-    setTodos(todos.filter((_, i) => i !== index));
-  };
-
-  const resetTodos = () => {
-    setTodos([]);
-  };
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   return (
-    <div className="todo-container">
-      <h2>Todo List</h2>
-      <div className="todo-input">
+    <div className="chat-container">
+      
+      <div className="chat-header">Chat Demo</div>
+
+      
+      <div className="chat-messages">
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`message ${msg.sender === "me" ? "sent" : "received"}`}
+          >
+            {msg.text}
+          </div>
+        ))}
+        <div ref={chatEndRef} />
+      </div>
+
+      <div className="chat-input">
         <input
           type="text"
           value={input}
-          placeholder="Add a todo..."
+          placeholder="Scrivi un messaggio..."
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
         />
-        <button onClick={addTodo}>Add</button>
-        <button onClick={resetTodos} className="reset-btn">
-          Reset
-        </button>
+        <button onClick={sendMessage}>Send</button>
       </div>
-
-      <ul className="todo-list">
-        {todos.map((todo, index) => (
-          <li key={index} className="todo-item">
-            <span>{todo}</span>
-            <button onClick={() => removeTodo(index)} className="remove-btn">
-              Remove
-            </button>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
 
-export default TodoList;
+export default App;
